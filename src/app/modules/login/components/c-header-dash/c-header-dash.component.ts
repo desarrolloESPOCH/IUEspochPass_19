@@ -256,7 +256,7 @@ export class CHeaderDashComponent {
     { label: 'JOSE LUIS CONDO LEON', value: { per_email: 'jose.condo@espoch.edu.ec', per_id: '16778', cedula: '0604172296', nombres: 'JOSE LUIS', apellidos: 'CONDO LEON' } },
     { label: 'BETSABE DE LOS ANGELES VACA SANTILLAN', value: { per_email: 'betsabe.vaca@espoch.edu.ec', per_id: '182298', cedula: '0650007727', nombres: 'BETSABE DE LOS ANGELES', apellidos: 'VACA SANTILLAN' } },
     { label: 'ANAHI MAGALY ANDRADE PINO', value: { per_email: 'anahi.andrade@espoch.edu.ec', per_id: '80299', cedula: '0350212940', nombres: 'ANAHI MAGALY', apellidos: 'ANDRADE PINO' } },
-    { label: 'EVELYN MISHEL TACURI TACURI', value: { per_email: 'mishel.tacuri@espoch.edu.ec', per_id: '98335', cedula: '0604402297', nombres: 'EVELYN MISHEL', apellidos: 'TACURI TACURI' } },
+    { label: 'MARIA DE LOS ANGELES CARVAJAL PUJOS', value: { per_email: 'maria.angeles@espoch.edu.ec', per_id: '252300', cedula: '1805176953', nombres: 'MARIA DE LOS ANGELES', apellidos: 'CARVAJAL PUJOS' } },
     { label: 'RITA EULALIA LLIGUILEMA BOCON', value: { per_email: 'rita.lliguilema@espoch.edu.ec', per_id: '296625', cedula: '0605270362', nombres: 'RITA EULALIA', apellidos: 'LLIGUILEMA BOCON' } },
   ];
 

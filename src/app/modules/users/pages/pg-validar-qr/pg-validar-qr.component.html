@@ -16,7 +16,7 @@
           <i class="pi pi-exclamation-triangle"></i>
         </div>
         <h2>Acceso Denegado</h2>
-        <p class="error-desc">El código QR escaneado no es válido, ha expirado o no está registrado en el sistema.</p>
+        <p class="error-desc">{{ errorMessage() }}</p>
         
         <button class="btn-primary-custom" (click)="nativage()">
           <i class="pi pi-refresh mr-2"></i> Volver a Escanear
@@ -31,16 +31,34 @@
         </div>
 
         <div class="profile-header">
-          <div class="avatar-container" (click)="foto() && foto().trim() !== '' ? showModal.set(true) : null" [style.cursor]="foto() && foto().trim() !== '' ? 'pointer' : 'default'" title="Ver foto ampliada">
+          <div class="avatar-container">
             @if (foto() && foto().trim() !== '') {
-              <img [src]="foto()" alt="Foto de usuario" class="user-avatar" />
-              <div class="avatar-overlay-hint">
-                <i class="pi pi-search-plus"></i>
+              <div class="avatar-clickable" (click)="showModal.set(true)" title="Ver foto ampliada">
+                <img [src]="foto()" alt="Foto de usuario" class="user-avatar" />
+                <div class="avatar-overlay-hint">
+                  <i class="pi pi-search-plus"></i>
+                </div>
               </div>
-            } @else {
+            } @else if (isLoadingFoto()) {
+              <div class="avatar-fallback">
+                <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+                <span class="avatar-status-text">Cargando...</span>
+              </div>
+            } @else if (fotoNoDisponible()) {
               <div class="avatar-fallback">
                 <i class="pi pi-user"></i>
+                <span class="avatar-status-text">Sin foto</span>
               </div>
+            } @else {
+              <button
+                type="button"
+                class="avatar-load-btn"
+                (click)="cargarFotoOptimizada()"
+                title="Cargar fotografía optimizada"
+              >
+                <i class="pi pi-camera"></i>
+                <span>Ver foto</span>
+              </button>
             }
           </div>
           <h2 class="user-name">{{ User().Usuario || 'Nombre no disponible' }}</h2>
@@ -57,6 +75,13 @@
             <span class="info-label">Dependencia / Facultad</span>
             <span class="info-value">{{ dependencia() || 'No asignada' }}</span>
           </div>
+
+          @if (fechaFinCarnet()) {
+            <div class="info-item">
+              <span class="info-label">Carnet válido hasta</span>
+              <span class="info-value">{{ fechaFinCarnet() }}</span>
+            </div>
+          }
         </div>
 
         <div class="card-footer">

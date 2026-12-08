@@ -1,0 +1,92 @@
+.lector-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+}
+
+.cedula-lookup-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+:host-context(.app-dark, .dark) .cedula-lookup-card {
+  background: #18181b;
+  border-color: #27272a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.cedula-lookup-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.cedula-lookup-header i {
+  color: #0284c7;
+  font-size: 1.1rem;
+}
+
+:host-context(.app-dark, .dark) .cedula-lookup-header {
+  color: #e2e8f0;
+}
+
+:host-context(.app-dark, .dark) .cedula-lookup-header i {
+  color: #38bdf8;
+}
+
+.cedula-lookup-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.cedula-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.btn-validar-cedula {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: #0284c7;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+  white-space: nowrap;
+}
+
+.btn-validar-cedula:hover {
+  background: #0369a1;
+}
+
+.btn-validar-cedula:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 480px) {
+  .cedula-lookup-card {
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+  }
+}

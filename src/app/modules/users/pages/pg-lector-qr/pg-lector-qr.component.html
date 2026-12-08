@@ -1,4 +1,32 @@
-<div class="container-dynamic fadein animation-duration-200">
+<div class="container-dynamic fadein animation-duration-200 lector-wrapper">
   <app-qr-scanner (qrDetected)="onQrScanned($event)" />
+
+  <div class="cedula-lookup-card">
+    <div class="cedula-lookup-header">
+      <i class="pi pi-id-card"></i>
+      <span>¿Sin carnet a la mano? Validar por cédula</span>
+    </div>
+    <div class="cedula-lookup-form">
+      <input
+        type="text"
+        pInputText
+        inputmode="numeric"
+        maxlength="10"
+        placeholder="Ingrese número de cédula (10 dígitos)"
+        [ngModel]="cedulaInput()"
+        (ngModelChange)="onCedulaInput($event)"
+        (keyup.enter)="buscarPorCedula()"
+        class="cedula-input"
+      />
+      <button
+        type="button"
+        class="btn-validar-cedula"
+        (click)="buscarPorCedula()"
+      >
+        <i class="pi pi-search"></i>
+        <span>Validar</span>
+      </button>
+    </div>
+  </div>
 </div>
 <p-toast></p-toast>

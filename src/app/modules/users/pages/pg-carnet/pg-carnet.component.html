@@ -77,12 +77,15 @@
               </div>
             }
 
-            <!-- Imagen SVG del Carnet (Pre-cargada con el mismo aspect-ratio para transición suave sin saltos) -->
-            <img 
-              [src]="getCarnetImgSrc()" 
-              alt="Carnet Digital" 
+            <!-- Imagen WebP optimizada del Carnet -->
+            <img
+              #carnetImg
+              [src]="getCarnetImgSrc()"
+              alt="Carnet Digital"
               class="w-full h-full object-contain block aspect-[354/213]"
-              [class.hidden]="!imagenCargada() || imagenError()"
+              [class.opacity-0]="!imagenCargada() || imagenError()"
+              [class.absolute]="!imagenCargada() || imagenError()"
+              [class.pointer-events-none]="!imagenCargada() || imagenError()"
               (load)="onImageLoad()"
               (error)="onImageError($event)"
             />

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { CardModule } from 'primeng/card';
 import { PanelModule } from 'primeng/panel';
@@ -21,7 +21,8 @@ import { QrInfo } from '../../../../services/otros/QrInfoService';
   styleUrl: './pg-carnet.component.css',
   providers: [MessageService]
 })
-export class PgCarnetComponent {
+export class PgCarnetComponent implements AfterViewInit {
+  @ViewChild('carnetImg') carnetImg?: ElementRef<HTMLImageElement>;
   infoCarnet: any;
   mostrarCarnet: boolean = true;
   private messageService = inject(MessageService);
@@ -52,10 +53,13 @@ export class PgCarnetComponent {
     this.getTerminos(this.rol);
 
     this.swEventosServices.rolCambiado.subscribe((rol: any) => {
+      const prevSrc = this.getCarnetImgSrc();
       this.rol = rol;
-      this.imagenCargada.set(false);
+      const nextSrc = this.getCarnetImgSrc();
+      if (prevSrc !== nextSrc) {
+        this.imagenCargada.set(false);
+      }
       this.imagenError.set(false);
-      // console.log('this.rol: ', this.rol);
       const user = this.swCas.getUserInfo();
       if (user && user.per_id) {
         this.obtenerCarnet(user.per_id);
@@ -64,13 +68,21 @@ export class PgCarnetComponent {
     });
   }
 
+  ngAfterViewInit() {
+    const img = this.carnetImg?.nativeElement;
+    if (img && img.complete && img.naturalWidth > 0) {
+      this.imagenCargada.set(true);
+      this.imagenError.set(false);
+    }
+  }
+
   getCarnetImgSrc(): string {
     const r = Number(this.rol);
     if ([1, 2, 3, 4, 5, 6].includes(r)) {
-      return `./carnet/${r}.svg`;
+      return `./carnet/${r}.webp`;
     }
-    // Para roles de gestión (11), vinculación (13) u otros, se utiliza la credencial institucional 1.svg
-    return './carnet/1.svg';
+    // Para roles de gestión (11), vinculación (13) u otros, se utiliza la credencial institucional 1.webp
+    return './carnet/1.webp';
   }
 
   onImageLoad() {
@@ -80,8 +92,8 @@ export class PgCarnetComponent {
 
   onImageError(event?: any) {
     const target = event?.target as HTMLImageElement;
-    if (target && !target.src.endsWith('1.svg')) {
-      target.src = './carnet/1.svg';
+    if (target && !target.src.endsWith('1.webp')) {
+      target.src = './carnet/1.webp';
     } else {
       this.imagenError.set(true);
       this.imagenCargada.set(false);

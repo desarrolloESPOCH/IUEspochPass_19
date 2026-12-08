@@ -29,4 +29,15 @@ export class QrService {
       body
     );
   };
+
+  validarPorCedula = (body: {
+    strCedula: string;
+    strUsuarioRegitro: number | string;
+    intTipoRegistro: number;
+  }) => {
+    return this._http.post<IResponse<any>>(
+      `${environment.SERVICIO_WEB}/carnet/validar_cedula`,
+      body
+    );
+  };
 }

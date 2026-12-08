@@ -1,8 +1,7 @@
-import { Component, inject, input, signal, OnInit } from '@angular/core';
+import { Component, inject, input, signal, OnInit, OnDestroy } from '@angular/core';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SwCasService } from '../../../../utils/cas/sw-cas.service';
 import { QrService } from '../../../../services/qr/QrService';
-import { delay, firstValueFrom } from 'rxjs';
 import { swUsuariosService } from '../../../../services/usuarios/Usuarios.service';
 import { FotoService } from '../../../../services/otros/FotoService';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -27,7 +26,7 @@ import { AdminCarnetsService } from '../../../../services/admin/AdminCarnets.ser
   templateUrl: './pg-validar-qr.component.html',
   styleUrl: './pg-validar-qr.component.css',
 })
-export default class PgValidarQrComponent implements OnInit {
+export default class PgValidarQrComponent implements OnInit, OnDestroy {
   codigoQr = input.required<string>();
   private swCas = inject(SwCasService);
   private swQr = inject(QrService);
@@ -38,16 +37,31 @@ export default class PgValidarQrComponent implements OnInit {
   isValid = signal(true);
 
   isLoading = signal(true);
+  errorMessage = signal<string>(
+    'El código QR escaneado no es válido, ha expirado o no está registrado en el sistema.'
+  );
   User = signal<any>({});
   foto = signal<string>('');
+  isLoadingFoto = signal<boolean>(false);
+  fotoNoDisponible = signal<boolean>(false);
   dependencia = signal<string>('');
   cargo = signal<string>('');
   nombreRol = signal<string>('');
+  idRol = signal<number | null>(null);
+  fechaFinCarnet = signal<string>('');
 
   showModal = signal<boolean>(false);
+  private fotoObjectUrl: string | null = null;
 
   ngOnInit() {
     this.validarQr();
+  }
+
+  ngOnDestroy() {
+    if (this.fotoObjectUrl) {
+      URL.revokeObjectURL(this.fotoObjectUrl);
+      this.fotoObjectUrl = null;
+    }
   }
 
   esJsonValido(cadena: string) {
@@ -73,6 +87,22 @@ export default class PgValidarQrComponent implements OnInit {
       // Ignorar si ya está decodificado
     }
 
+    const userInfo = this.swCas.getUserInfo();
+    const usuarioRegistro = Number(userInfo?.per_id || 0);
+
+    // Validación manual por número de cédula (desde el lector)
+    if (raw.startsWith('CEDULA:')) {
+      const cedula = raw.slice(7).replace(/[^0-9]/g, '').trim();
+      if (!cedula) {
+        this.isLoading.set(false);
+        this.isValid.set(false);
+        this.errorMessage.set('Número de cédula no válido.');
+        return;
+      }
+      this.validarPorCedula(cedula, usuarioRegistro);
+      return;
+    }
+
     let intIdQr: any = null;
     let strHash: string = '';
 
@@ -87,8 +117,6 @@ export default class PgValidarQrComponent implements OnInit {
       intIdQr = infoQr.intIdQr || infoQr.id || infoQr.i;
       strHash = infoQr.strHash || infoQr.hash || infoQr.h;
     }
-
-    const userInfo = this.swCas.getUserInfo();
 
     if (!intIdQr || !strHash) {
       this.isLoading.set(false);
@@ -105,82 +133,108 @@ export default class PgValidarQrComponent implements OnInit {
     const datos: IQrValidarParams = {
       strHash: strHash,
       intIdQr: intIdQr,
-      strUsuarioRegitro: Number(userInfo?.per_id || 0),
+      strUsuarioRegitro: usuarioRegistro,
       intTipoRegistro: 1,
       intEstado: 1,
     };
     this.getValidar(datos);
   };
 
+  private procesarRespuestaValidacion = (response: any, mensajeErrorPorDefecto: string) => {
+    this.isLoading.set(false);
+    if (response && response.count > 0 && response.data && response.data.length > 0) {
+      const userData = response.data[0];
+      this.User.set(userData);
+      this.cargo.set(userData.strCargo || '');
+      this.dependencia.set(userData.strDepencia || '');
+      this.nombreRol.set(userData.strNombreRol || '');
+      this.idRol.set(userData.intIdRol ?? null);
+      this.fechaFinCarnet.set(this.formatearFecha(userData.dtFechaFinCarnet));
+
+      // Solo consultar roles si el backend no los devolvió ya unificados
+      if (!userData.strCargo && !userData.strDepencia && !userData.strNombreRol && userData.intIdPersona) {
+        this.getRoles();
+      }
+    } else {
+      this.errorMessage.set(response?.message || mensajeErrorPorDefecto);
+      this.isValid.set(false);
+    }
+  };
 
   getValidar = (json: IQrValidarParams) => {
     this.swQr
       .validarQr(json)
-      .pipe(delay(500))
       .subscribe({
         next: (response) => {
-          this.isLoading.set(false);
-          if (response.count > 0) {
-            this.User.set(response.data[0]);
-            this.getRoles();
-            this.obtenerFotoDinardap(this.User().strCedula);
-          } else {
-            this.isValid.set(false);
-            this.isLoading.set(false);
-          }
+          this.procesarRespuestaValidacion(
+            response,
+            'El código QR escaneado no es válido, ha expirado o no está registrado en el sistema.'
+          );
         },
-        error: (e) => {
+        error: () => {
           this.isValid.set(false);
           this.isLoading.set(false);
         },
       });
   };
 
-  obtenerFotoDinardap = (cedula: string) => {
-    this.swFoto.consultarDinardap(cedula).subscribe({
-      next: (res) => {
-        if (
-          res &&
-          res.success &&
-          res.Informacion &&
-          res.Informacion.blProceso &&
-          res.Informacion.Datos &&
-          res.Informacion.Datos.valor &&
-          res.Informacion.Datos.valor.trim() !== ''
-        ) {
-          const valor = res.Informacion.Datos.valor;
-          const imgUrl = valor.startsWith('data:')
-            ? valor
-            : 'data:image/jpeg;base64,' + valor;
-          this.foto.set(imgUrl);
-        } else {
-          // Fallback a los servicios locales
-          this.obtenerDataAcademico(cedula);
-          this.getFoto(this.User().intIdPersona);
-        }
-      },
-      error: () => {
-        // Fallback en caso de error
-        this.obtenerDataAcademico(cedula);
-        this.getFoto(this.User().intIdPersona);
-      },
-    });
+  validarPorCedula = (cedula: string, usuarioRegistro: number) => {
+    this.swQr
+      .validarPorCedula({
+        strCedula: cedula,
+        strUsuarioRegitro: usuarioRegistro,
+        intTipoRegistro: 1,
+      })
+      .subscribe({
+        next: (response) => {
+          this.procesarRespuestaValidacion(
+            response,
+            'No se encontró un carnet vigente asociado a esa cédula.'
+          );
+        },
+        error: () => {
+          this.errorMessage.set('Error al consultar la cédula en el servidor.');
+          this.isValid.set(false);
+          this.isLoading.set(false);
+        },
+      });
   };
 
-  obtenerDataAcademico = async (cedula: string) => {
-    try {
-      let cedula_ = cedula.slice(0, 9) + '-' + cedula.slice(9, 10);
-      const estudiante = await firstValueFrom(
-        this.swUser.getInformacionEstudiante(cedula_)
-      );
-      if (estudiante && estudiante.listado && estudiante.listado.length > 0) {
-        if (!this.foto() || this.foto().trim() === '') {
-          this.foto.set(estudiante.listado[0].strfoto);
-        }
-      }
-    } catch (e) {
-      console.error('error: ', e);
+  cargarFotoOptimizada = () => {
+    if (this.isLoadingFoto() || this.fotoNoDisponible()) return;
+
+    if (this.foto() && this.foto().trim() !== '') {
+      this.showModal.set(true);
+      return;
     }
+
+    const cedula = this.User()?.strCedula;
+    if (!cedula) {
+      this.fotoNoDisponible.set(true);
+      return;
+    }
+
+    this.isLoadingFoto.set(true);
+    this.swFoto
+      .obtenerFotoOptimizada(cedula, this.User()?.intIdPersona, this.idRol() || this.nombreRol())
+      .subscribe({
+        next: (blob) => {
+          this.isLoadingFoto.set(false);
+          if (blob && blob.size > 0) {
+            if (this.fotoObjectUrl) {
+              URL.revokeObjectURL(this.fotoObjectUrl);
+            }
+            this.fotoObjectUrl = URL.createObjectURL(blob);
+            this.foto.set(this.fotoObjectUrl);
+          } else {
+            this.fotoNoDisponible.set(true);
+          }
+        },
+        error: () => {
+          this.isLoadingFoto.set(false);
+          this.fotoNoDisponible.set(true);
+        },
+      });
   };
 
   getRoles = () => {
@@ -195,12 +249,15 @@ export default class PgValidarQrComponent implements OnInit {
       });
   };
 
-  getFoto = (perId: string) => {
-    this.swUser.getFotoTTHH(perId).subscribe((objImg) => {
-      if (!this.foto() || this.foto().trim() === '') {
-        this.foto.set(objImg.imgArchivo);
-      }
-    });
+  private formatearFecha = (fechaIso: string | null | undefined): string => {
+    if (!fechaIso) return '';
+    const d = new Date(fechaIso);
+    if (isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('es-EC', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(d);
   };
 
   nativage = () => {

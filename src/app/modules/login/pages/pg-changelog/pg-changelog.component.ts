@@ -32,6 +32,21 @@ export default class PgChangelogComponent implements OnInit {
   // Datos del changelog para el Frontend (Aplicación)
   frontChanges = signal<ChangelogItem[]>([
     {
+      version: '2.4.0',
+      fecha: '08 Diciembre 2026',
+      nuevasFunciones: [
+        'Validación por número de cédula en la pantalla del escáner de guardias (pg-lector-qr) para casos sin carnet a la mano.',
+        'Visualización de la fecha de validez del carnet ("Carnet válido hasta") en la tarjeta de validación de acceso.'
+      ],
+      correcciones: [
+        'Corrección en Mi Credencial Digital (pg-carnet) para evitar que el skeleton quede bloqueado al cambiar entre roles que comparten la misma plantilla de carnet.'
+      ],
+      mejoras: [
+        'Carga de fotografía bajo demanda mediante botón "Ver foto" en el espacio del avatar, reduciendo en más de 95% el consumo de datos móviles por escaneo.',
+        'Conversión de plantillas de carnet a formato WebP optimizado (~8–10 KB vs ~540 KB en SVG).'
+      ]
+    },
+    {
       version: '2.3.0',
       fecha: '21 Octubre 2026',
       nuevasFunciones: [
@@ -149,6 +164,20 @@ export default class PgChangelogComponent implements OnInit {
 
   // Datos del changelog para el Backend (Servicios)
   backChanges = signal<ChangelogItem[]>([
+    {
+      version: '1.5.0',
+      fecha: '08 Diciembre 2026',
+      nuevasFunciones: [
+        'Endpoint POST /carnet/validar_cedula para validar carnets vigentes mediante número de cédula.',
+        'Endpoint GET /carnet/foto_optimizada/:cedula con resolución secuencial sin doble fallback y entrega JPEG optimizada (~10-15 KB) con caché HTTP.'
+      ],
+      correcciones: [
+        'Validación del estado y vigencia del carnet padre (tblCarnet) dentro de validar_qr.'
+      ],
+      mejoras: [
+        'Compresión HTTP global (compression) y unificación de datos de rol/dependencia/vigencia en la respuesta de validar_qr.'
+      ]
+    },
     {
       version: '1.4.0',
       fecha: '13 Octubre 2026',
